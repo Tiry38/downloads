@@ -1,6 +1,9 @@
 // „Was ist neu“ – wie bei SparRadar: nach jeder Aktualisierung einmal kurz zeigen, was sich geändert hat.
 // Pflege: Bei jeder Änderung, die Tiry merkt, oben einen Eintrag mit der nächsthöheren Nummer ergänzen (einfaches Deutsch).
 export const NEU = [
+    { nr: 26, datum: '06.12.2026', texte: [
+            'Handy-App: Tiry\'s Mails steht jetzt auch bei E-Mail-Links aus Webseiten zur Auswahl (z. B. „Per E-Mail senden“ auf velo-center.de) – mit Empfänger, Betreff und Text schon ausgefüllt. Braucht die neue Handy-App.',
+        ] },
     { nr: 25, datum: '03.12.2026', texte: [
             'Ordner öffnen und Zurückholen im Verlauf warten nicht mehr hinter dem Aufräumen im Hintergrund – deine Klicks haben jetzt Vorrang (vorher teils über eine Minute).',
             'Handy fragt Google wieder höchstens 8 Mails gleichzeitig ab – mehr hat zusammen mit dem PC Googles Bremse ausgelöst.',
