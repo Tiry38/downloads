@@ -347,8 +347,31 @@ export class PostfachUI {
             void this.api.rufe('pfVorladen', this.zeilen.slice(0, 8).map((z) => z.id)).catch(() => { });
         }
         catch (e) {
-            if (lauf === this.ladeLauf)
-                ol.innerHTML = `<li class="pf-lade">Konnte nicht laden: ${h(e.message)}</li>`;
+            if (lauf !== this.ladeLauf)
+                return;
+            const t = e.message;
+            // Google hat die Anmeldung beendet (abgelaufen/widerrufen) → klar sagen und direkt neu anmelden lassen
+            if (/invalid_grant|expired or revoked|Token has been expired|Anmeldung ist abgelaufen/i.test(t)) {
+                ol.innerHTML = `<li class="pf-lade pf-abgelaufen"><b>Deine Google-Anmeldung ist abgelaufen.</b><span>Google beendet sie manchmal von selbst. Einmal neu anmelden, dann läuft alles wieder – deine Mails und Einstellungen bleiben.</span><button class="knopf voll" data-tat="neu-anmelden">Neu anmelden</button></li>`;
+                ol.querySelector('[data-tat="neu-anmelden"]').addEventListener('click', async (ev) => {
+                    const b = ev.currentTarget;
+                    b.disabled = true;
+                    b.textContent = 'Browser ist offen – dort anmelden …';
+                    try {
+                        await this.api.rufe('anmelden');
+                        this.melde('Neu angemeldet.');
+                        void this.ordnerLaden();
+                        void this.laden();
+                    }
+                    catch (err) {
+                        b.disabled = false;
+                        b.textContent = 'Neu anmelden';
+                        this.melde(err.message);
+                    }
+                });
+            }
+            else
+                ol.innerHTML = `<li class="pf-lade">Konnte nicht laden: ${h(t)}</li>`;
         }
         finally {
             if (lauf === this.ladeLauf)

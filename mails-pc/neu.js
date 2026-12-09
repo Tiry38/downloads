@@ -1,6 +1,9 @@
 // „Was ist neu“ – wie bei SparRadar: nach jeder Aktualisierung einmal kurz zeigen, was sich geändert hat.
 // Pflege: Bei jeder Änderung, die Tiry merkt, oben einen Eintrag mit der nächsthöheren Nummer ergänzen (einfaches Deutsch).
 export const NEU = [
+    { nr: 27, datum: '09.12.2026', texte: [
+            'Ist deine Google-Anmeldung abgelaufen, steht das jetzt klar im Postfach – mit „Neu anmelden“-Knopf direkt daneben statt einer Fehlermeldung.',
+        ] },
     { nr: 26, datum: '06.12.2026', texte: [
             'Handy-App: Tiry\'s Mails steht jetzt auch bei E-Mail-Links aus Webseiten zur Auswahl (z. B. „Per E-Mail senden“ auf velo-center.de) – mit Empfänger, Betreff und Text schon ausgefüllt. Braucht die neue Handy-App.',
         ] },

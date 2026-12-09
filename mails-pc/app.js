@@ -2,7 +2,14 @@
 import { Sortierer, FAECHER } from './sortierer.js';
 import { PostfachUI } from './postfach.js';
 import { ungesehen, alsGesehen } from './neu.js';
-const api = window.aufraeumer;
+// Fehler vom Programm lesbar machen: Electron-Vorsatz weg, abgelaufene Google-Anmeldung in Klartext
+const api = {
+    ...window.aufraeumer,
+    rufe: (name, ...a) => window.aufraeumer.rufe(name, ...a).catch((e) => {
+        const t = String(e?.message ?? e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
+        throw new Error(/invalid_grant|expired or revoked/i.test(t) ? 'Deine Google-Anmeldung ist abgelaufen – im Postfach oder unter Einstellungen → Konto auf „Neu anmelden“ tippen.' : t);
+    }),
+};
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const RUHIG = matchMedia('(prefers-reduced-motion: reduce)').matches;
