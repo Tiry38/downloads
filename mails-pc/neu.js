@@ -1,6 +1,11 @@
 // „Was ist neu“ – wie bei SparRadar: nach jeder Aktualisierung einmal kurz zeigen, was sich geändert hat.
 // Pflege: Bei jeder Änderung, die Tiry merkt, oben einen Eintrag mit der nächsthöheren Nummer ergänzen (einfaches Deutsch).
 export const NEU = [
+    { nr: 28, datum: '19.12.2026', texte: [
+            'Neue Mails melden sich jetzt mit Popup und einer Stimme: „New Mail“ – am Handy und am PC. Auch Rechnungen, Bestellungen und Versand-Infos. Still bleiben nur Werbung, soziale Netzwerke und Spam.',
+            'Handy: Beendet Google deine Anmeldung, kommt ein Popup „Bitte neu anmelden“ – vorher kamen dann einfach keine Mails mehr.',
+            'PC: Popups und Stimme brauchen das neue Programm-Update.',
+        ] },
     { nr: 27, datum: '09.12.2026', texte: [
             'Ist deine Google-Anmeldung abgelaufen, steht das jetzt klar im Postfach – mit „Neu anmelden“-Knopf direkt daneben statt einer Fehlermeldung.',
         ] },
