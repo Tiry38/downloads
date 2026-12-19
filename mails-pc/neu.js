@@ -2,7 +2,7 @@
 // Pflege: Bei jeder Änderung, die Tiry merkt, oben einen Eintrag mit der nächsthöheren Nummer ergänzen (einfaches Deutsch).
 export const NEU = [
     { nr: 28, datum: '19.12.2026', texte: [
-            'Neue Mails melden sich jetzt mit Popup und einer Stimme: „New Mail“ – am Handy und am PC. Auch Rechnungen, Bestellungen und Versand-Infos. Still bleiben nur Werbung, soziale Netzwerke und Spam.',
+            'Neue Mails melden sich jetzt mit Popup und einer Stimme: „Neue E-Mail“ – am Handy und am PC. Gemeldet wird alles, was im Posteingang bleibt, auch Rechnungen und Versand-Infos. Was automatisch weggeräumt wird (Spam, Werbung), bleibt still.',
             'Handy: Beendet Google deine Anmeldung, kommt ein Popup „Bitte neu anmelden“ – vorher kamen dann einfach keine Mails mehr.',
             'PC: Popups und Stimme brauchen das neue Programm-Update.',
         ] },
