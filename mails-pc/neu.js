@@ -1,6 +1,9 @@
 // „Was ist neu“ – wie bei SparRadar: nach jeder Aktualisierung einmal kurz zeigen, was sich geändert hat.
 // Pflege: Bei jeder Änderung, die Tiry merkt, oben einen Eintrag mit der nächsthöheren Nummer ergänzen (einfaches Deutsch).
 export const NEU = [
+    { nr: 30, datum: '21.12.2026', texte: [
+            'Antworten aus Outlook auf deine eigenen Mails waren fast unlesbar (dunkle Schrift auf dunklem Grund). Die Schrift wird jetzt hell.',
+        ] },
     { nr: 29, datum: '19.12.2026', texte: [
             'Probe-Popup: Rechtsklick auf das Symbol unten rechts in der Taskleiste → „Probe: Popup mit „Neue E-Mail““. Am Handy unter Konto → Popups → „Probe-Popup mit Ansage“.',
         ] },
