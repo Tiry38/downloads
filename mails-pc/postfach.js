@@ -508,7 +508,7 @@ export class PostfachUI {
       ${m.warnung ? `<p class="pf-warnung">${h(m.warnung)}${sperre ? ' Links sind gesperrt.' : ''}</p>` : ''}
       ${m.fernBilder && !bilderAn ? '<p class="pf-bilder" id="pf-bilder">Bilder aus dem Internet sind blockiert – so merkt der Absender nicht, dass du die Mail geöffnet hast. <button class="knopf klein" data-tat="bilder">Bilder anzeigen</button></p>' : ''}
       ${anh.length ? `<ul class="pf-anhaenge">${anh.map((a, i) => `<li><button class="knopf klein" data-anhang="${i}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12l6-6a3 3 0 014 4l-8 8a5 5 0 01-7-7l7-7"/></svg>${h(a.name)} <small>${groesse(a.groesse)}</small></button></li>`).join('')}</ul>` : ''}
-      <iframe class="pf-inhalt" id="pf-inhalt" title="Inhalt der Mail" sandbox="allow-popups allow-popups-to-escape-sandbox" src="${m.anzeigeUrl}?bilder=${bilderAn ? 1 : 0}&sperre=${sperre ? 1 : 0}"></iframe>`;
+      <iframe class="pf-inhalt" id="pf-inhalt" title="Inhalt der Mail" sandbox="${sperre ? '' : 'allow-popups allow-popups-to-escape-sandbox'}" src="${m.anzeigeUrl}?bilder=${bilderAn ? 1 : 0}&sperre=${sperre ? 1 : 0}"></iframe>`;
         ziel.querySelectorAll('[data-tat]').forEach((b) => b.addEventListener('click', () => void this.tat(b.dataset.tat, m)));
         ziel.querySelectorAll('[data-anhang]').forEach((b) => b.addEventListener('click', async () => {
             const a = anh[Number(b.dataset.anhang)];
@@ -1022,11 +1022,7 @@ export class PostfachUI {
             const r = await this.api.rufe('pfOrdnerMehrLoeschen', ids);
             d.close();
             const mb = r.bytes ? ` · ${r.bytes >= 1e9 ? `${(r.bytes / 1e9).toLocaleString('de-DE', { maximumFractionDigits: 1 })} GB` : `${Math.max(1, Math.round(r.bytes / 1e6)).toLocaleString('de-DE')} MB`} frei` : '';
-            this.melde(`${r.ordner} Ordner gelöscht – ${r.papierkorb.toLocaleString('de-DE')} Mails im Papierkorb${mb}.${r.fehler ? ` ${r.fehler} Ordner gingen NICHT (${/quota|rate/i.test(r.grund ?? '') ? 'Google bremst' : r.grund}) – sie sind noch da.` : ''}`, async () => {
-                const n = await this.api.rufe('pfOrdnerZurueck');
-                this.melde(`${n.toLocaleString('de-DE')} Mails und die Ordner sind zurück.`);
-                void this.ordnerLaden();
-            });
+            this.melde(`${r.ordner} Ordner gelöscht – ${r.papierkorb.toLocaleString('de-DE')} Mails im Papierkorb${mb}.${r.fehler ? ` ${r.fehler} Ordner gingen NICHT (${/quota|rate/i.test(r.grund ?? '') ? 'Google bremst' : r.grund}) – sie sind ganz oder teilweise noch da. Rückgängig holt auch deren Mails zurück.` : ''}`, () => this.ordnerZurueck());
             if (ids.includes(this.aktiv))
                 this.ordnerWaehlen('INBOX');
             this.gewaehlt.clear();
@@ -1041,6 +1037,17 @@ export class PostfachUI {
         finally {
             window.__ordnerLoeschen = null;
         }
+    }
+    /** Gelöschte Ordner zurückholen; klappt es nur teilweise, bleibt der Rest gemerkt und „Rückgängig“ geht nochmal. */
+    async ordnerZurueck() {
+        try {
+            const n = await this.api.rufe('pfOrdnerZurueck');
+            this.melde(`${n.toLocaleString('de-DE')} Mails sind zurück in ihrem Ordner.`);
+        }
+        catch (e) {
+            this.melde(`${e.message} Mit Rückgängig nochmal versuchen.`, () => this.ordnerZurueck());
+        }
+        void this.ordnerLaden();
     }
     /** Ordner samt Inhalt löschen – mit klarer Rückfrage, Fortschritt und Rückgängig. */
     async ordnerLoeschen(id) {
@@ -1096,18 +1103,15 @@ export class PostfachUI {
             const r = await this.api.rufe('pfOrdnerLoeschen', id);
             d.close();
             const mb = r.bytes ? ` · ${r.bytes >= 1e9 ? `${(r.bytes / 1e9).toLocaleString('de-DE', { maximumFractionDigits: 1 })} GB` : `${Math.max(1, Math.round(r.bytes / 1e6)).toLocaleString('de-DE')} MB`} frei` : '';
-            this.melde(`Ordner „${r.name}“ gelöscht – ${r.papierkorb.toLocaleString('de-DE')} Mails im Papierkorb${mb}.`, async () => {
-                const n = await this.api.rufe('pfOrdnerZurueck');
-                this.melde(`${n.toLocaleString('de-DE')} Mails und der Ordner sind zurück.`);
-                void this.ordnerLaden();
-            });
+            this.melde(`Ordner „${r.name}“ gelöscht – ${r.papierkorb.toLocaleString('de-DE')} Mails im Papierkorb${mb}.`, () => this.ordnerZurueck());
             if (this.aktiv === id)
                 this.ordnerWaehlen('INBOX');
             setTimeout(() => void this.ordnerLaden(), 120);
         }
         catch (e) {
             d.close();
-            this.melde(e.message);
+            this.melde(`Löschen abgebrochen: ${e.message}. Schon verschobene Mails holst du mit Rückgängig zurück.`, () => this.ordnerZurueck());
+            void this.ordnerLaden();
         }
         finally {
             window.__ordnerLoeschen = null;
@@ -1290,6 +1294,7 @@ export class PostfachUI {
       <header class="tm-leiste">
         <label class="tm-an"><span>An</span><input name="an" value="${h((v.an ?? []).join(', '))}" placeholder="name@beispiel.de" autocomplete="off"></label>
         <label class="tm-an tm-cc"><span>Cc</span><input name="cc" value="${h((v.cc ?? []).join(', '))}" autocomplete="off"></label>
+        ${v.bcc?.length ? `<label class="tm-an tm-cc"><span>Bcc</span><input name="bcc" value="${h(v.bcc.join(', '))}" autocomplete="off"></label>` : ''}
         <button class="einklappen" data-x aria-label="Schließen" title="Schließen (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </header>
       <div class="tm-flaeche">
@@ -1412,9 +1417,9 @@ export class PostfachUI {
         const entwurfInfo = el.querySelector('#tm-entwurf');
         const felderJetzt = () => {
             const liste = (s) => s.split(/[,;]/).map((x) => x.trim()).filter(Boolean);
-            return { an: liste(feld('an').value), cc: liste(feld('cc').value), betreff: feld('betreff').value, text: mitZitat(text.value, zitat), threadId: v.threadId, inReplyTo: v.inReplyTo, references: v.references };
+            return { an: liste(feld('an').value), cc: liste(feld('cc').value), bcc: v.bcc?.length ? liste(feld('bcc').value) : [], anhaenge, mailAnhaenge: mailAnh, betreff: feld('betreff').value, text: mitZitat(text.value, zitat), threadId: v.threadId, inReplyTo: v.inReplyTo, references: v.references };
         };
-        const hatInhalt = () => { const f = felderJetzt(); return !!(f.an.length || f.cc.length || f.betreff.trim() || f.text.trim()); };
+        const hatInhalt = () => { const f = felderJetzt(); return !!(f.an.length || f.cc.length || f.betreff.trim() || f.text.trim() || anhaenge.length || mailAnh.length); };
         const entwurfSpeichern = async () => {
             clearTimeout(et);
             while (entwurfLauf)
@@ -1424,12 +1429,13 @@ export class PostfachUI {
             entwurfInfo.textContent = 'Entwurf wird gespeichert …';
             const lauf = (async () => {
                 try {
+                    geaendert = false; // vor dem Speichern: was währenddessen getippt wird, zählt wieder als Änderung
                     entwurfId = await this.api.rufe('pfEntwurf', { ...felderJetzt(), entwurfId });
-                    geaendert = false;
                     const z = new Date();
                     entwurfInfo.textContent = `Entwurf gespeichert · ${String(z.getHours()).padStart(2, '0')}:${String(z.getMinutes()).padStart(2, '0')}`;
                 }
                 catch {
+                    geaendert = true;
                     entwurfInfo.textContent = 'Entwurf konnte gerade nicht gespeichert werden';
                 }
             })();
@@ -1442,8 +1448,10 @@ export class PostfachUI {
                     entwurfLauf = null;
             }
         };
-        for (const n of ['an', 'cc', 'betreff', 'text'])
-            feld(n).addEventListener('input', () => { geaendert = true; clearTimeout(et); et = setTimeout(() => void entwurfSpeichern(), 2500); });
+        // mit großen Dateien seltener speichern – sie werden jedes Mal mit hochgeladen
+        const vormerken = () => { geaendert = true; clearTimeout(et); et = setTimeout(() => void entwurfSpeichern(), [...anhaenge, ...mailAnh].reduce((n, a) => n + a.groesse, 0) > 2_000_000 ? 15_000 : 2500); };
+        for (const n of ['an', 'cc', ...(v.bcc?.length ? ['bcc'] : []), 'betreff', 'text'])
+            feld(n).addEventListener('input', vormerken);
         if (entwurfId)
             entwurfInfo.textContent = 'Entwurf geöffnet';
         /** Schließen (×, Esc): mit Inhalt fragen – behalten oder verwerfen. */
@@ -1456,10 +1464,17 @@ export class PostfachUI {
             }
             const w = await this.wahl('Als Entwurf behalten?', 'Du findest ihn links unter „Entwürfe“ – auch am Handy und in Gmail.', [['behalten', 'Als Entwurf behalten', 'voll'], ['weg', 'Verwerfen', 'gefahr'], ['zurueck', 'Weiterschreiben', '']]);
             if (w === 'behalten') {
-                if (geaendert || !entwurfId)
+                if (geaendert || !entwurfId) {
+                    geaendert = true;
                     await entwurfSpeichern();
+                    if (geaendert) {
+                        this.melde('Entwurf konnte gerade nicht gespeichert werden – das Fenster bleibt offen.');
+                        return;
+                    }
+                }
                 schliessen();
-                this.melde('Als Entwurf gespeichert – du findest ihn unter „Entwürfe“.');
+                const gross = anhaenge.filter((a) => a.gross).length;
+                this.melde(gross ? `Als Entwurf gespeichert – ohne ${gross === 1 ? 'die große Datei' : `${gross} große Dateien`} (über 18 MB). Die hängst du beim Weiterschreiben neu an.` : 'Als Entwurf gespeichert – du findest ihn unter „Entwürfe“.');
                 if (this.aktiv === 'DRAFT')
                     void this.laden();
             }
@@ -1506,16 +1521,20 @@ export class PostfachUI {
         <button class="einklappen" data-weg="${i}" aria-label="${h(a.name)} entfernen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>`).join('')
                 + mailAnh.map((a, i) => `<li><span>${h(a.name)}</span><small>${mb(a.groesse)}</small>
         <button class="einklappen" data-weg-mail="${i}" aria-label="${h(a.name)} entfernen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>`).join('');
-            el.querySelectorAll('[data-weg]').forEach((b) => b.addEventListener('click', () => { anhaenge.splice(Number(b.dataset.weg), 1); anhZeichnen(); vorschau(); }));
-            el.querySelectorAll('[data-weg-mail]').forEach((b) => b.addEventListener('click', () => { mailAnh.splice(Number(b.dataset.wegMail), 1); anhZeichnen(); }));
+            el.querySelectorAll('[data-weg]').forEach((b) => b.addEventListener('click', () => { anhaenge.splice(Number(b.dataset.weg), 1); anhZeichnen(); vorschau(); vormerken(); }));
+            el.querySelectorAll('[data-weg-mail]').forEach((b) => b.addEventListener('click', () => { mailAnh.splice(Number(b.dataset.wegMail), 1); anhZeichnen(); vormerken(); }));
         };
         if (mailAnh.length)
             anhZeichnen();
         el.querySelector('[data-anhang]').addEventListener('click', async () => {
             try {
-                anhaenge = [...anhaenge, ...(await this.api.rufe('pfAnhangWaehlen'))];
-                anhZeichnen();
-                vorschau();
+                const neu = await this.api.rufe('pfAnhangWaehlen');
+                if (neu.length) {
+                    anhaenge = [...anhaenge, ...neu];
+                    anhZeichnen();
+                    vorschau();
+                    vormerken();
+                }
             }
             catch (e) {
                 this.melde(e.message);
@@ -1565,7 +1584,7 @@ export class PostfachUI {
                 await entwurfLauf;
             const liste = (s) => s.split(/[,;]/).map((x) => x.trim()).filter(Boolean);
             try {
-                const r = await this.api.rufe('pfSenden', { an: liste(feld('an').value), cc: liste(feld('cc').value), betreff: feld('betreff').value, text: mitZitat(text.value, zitat),
+                const r = await this.api.rufe('pfSenden', { an: liste(feld('an').value), cc: liste(feld('cc').value), bcc: felderJetzt().bcc, betreff: feld('betreff').value, text: mitZitat(text.value, zitat),
                     threadId: v.threadId, inReplyTo: v.inReplyTo, references: v.references, anhaenge, mailAnhaenge: mailAnh, gestaltet, persoenlich, entwurfId });
                 gesendet = true;
                 schliessen();

@@ -1,6 +1,16 @@
 // „Was ist neu“ – wie bei SparRadar: nach jeder Aktualisierung einmal kurz zeigen, was sich geändert hat.
 // Pflege: Bei jeder Änderung, die Tiry merkt, oben einen Eintrag mit der nächsthöheren Nummer ergänzen (einfaches Deutsch).
 export const NEU = [
+    { nr: 31, datum: '22.12.2026', texte: [
+            'Senden: Hakt Google beim Senden, geht deine Mail nicht mehr doppelt raus. Das Programm schaut erst unter „Gesendet“ nach und sagt dir Bescheid, wenn es unklar ist.',
+            '„Immer behalten“ wirkt jetzt ganz: Der alte Papierkorb-Filter bei Google wird mit gelöscht – auch für Absender, die schon länger auf der Liste stehen.',
+            'Handy: Angefangene Mails sind sofort gesichert und als Entwurf auch am PC da. Schließt Android die App, öffnet sich die Mail beim nächsten Start wieder. Entwürfe lassen sich am Handy weiterschreiben.',
+            'Entwürfe behalten beim Weiterschreiben ihre Dateien und Bcc-Empfänger.',
+            'Ordner zurückholen: Bricht das Netz ab, bleibt der Rest gemerkt und du kannst es nochmal versuchen.',
+            'Handy: „Rückgängig“ greift jetzt auch, wenn du sehr schnell tippst. Popups gehen bei Netzabbruch nicht mehr verloren.',
+            'Betrugs-Mails: Alle Links sind jetzt wirklich gesperrt.',
+            'PC: Entwürfe mit Dateien, Ordner zurückholen und Filter brauchen das neue Programm-Update.',
+        ] },
     { nr: 30, datum: '21.12.2026', texte: [
             'Antworten aus Outlook auf deine eigenen Mails waren fast unlesbar (dunkle Schrift auf dunklem Grund). Die Schrift wird jetzt hell.',
         ] },
